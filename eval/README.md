@@ -69,3 +69,16 @@ question -> hybrid_search.retrieve (keyword + MiniLM/Chroma, rank fusion)  <- ru
             uncited sentences dropped; NO_VERIFIED_ANSWER -> closest-page handoff
          -> claims.py: judge model checks each sentence against its cited passages
 ```
+
+## Stakeholder retest, 2026-12-04
+
+Two testers used the deployed build on 2026-12-02/03 (team file `Feedback from users.docx`): an associate dean asked four questions, an employer-relations staff member asked three. Their questions are now rows 41-47 of `queries.jsonl` (category `stakeholder`) and they re-run with everything else.
+
+| Finding (tester) | Change | Measured |
+|---|---|---|
+| Student-facing pages outrank the employer page ("how do I attend a career fair" returned the students' events page first, the employer page fourth) | `answer.retrieve_for_partners`: fetch 2k candidates, one block per page, pages under `/students/` or `/facultystaff/` ranked behind the rest. `run_eval.py` now scores this function (`NAVIGATOR_EVAL_RAW=1` scores bare `hybrid_search.retrieve`). Prompt rule 3 adds "write for the organization asking". | hit@3 over 42 in-scope queries: **92.9% raw -> 97.6%**, MRR 0.794 -> 0.821; stakeholder 6/7 -> 7/7; the original 35: 33 -> 34 (query 26 now rank 3). Two queries lost a rank but stay in the top 3 (#4: 1->2, #22: 1->3). |
+| Ten source links, two unique destinations | `answer.one_per_page` merges passages that share a URL before numbering, so a page is cited and listed once | `tests/test_answer.py` (29 tests pass); `fig6_career_fair.png` shows one link per page |
+| 29-54 s per answer | `answer()` returns `timing: {retrieval_s, model_s}`; `app.html` shows "x s (model y s)" so the slow part is named, not guessed | Local gemma3:12b, this laptop: retrieval 0.09-0.16 s; model 2.5-3.8 s warm, **50.9 s on the first call while Ollama loads the model**. The 29-54 s the testers saw matches a cold model or the shared hosted endpoint (3-70 s), not retrieval. (`stakeholder_answers_2026-12-04.json`) |
+| No way back to the main page | `app.html`: "Start over" button in the header once a question is asked; restores the landing screen and starter questions | `fig7_start_over.png`; `figs/shoot_feedback.py` asserts the button is hidden on landing and visible after a question |
+| Answer said SEDTAPP; the live page says SEDI | Not a code change: the 96-page index here carries the current name (SEDI appears on the Learning Factory sponsor page). The deployed build indexes `sedtapp.psu.edu` pages that still carry the old name; `refresh.py --rebuild` on that build re-fetches them | `python refresh.py --dry-run` on this corpus; the deployed corpus is not in this repository |
+| "what capstone projects were done in the past?" | Refused here with a handoff to the Learning Factory sponsor page: the showcase page (`lf.psu.edu/past-showcases/`) is not among the 96 seeds. Add it to the crawl seeds on the next rebuild | `stakeholder_answers_2026-12-04.json` |

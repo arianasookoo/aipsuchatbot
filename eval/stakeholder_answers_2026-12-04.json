@@ -1,0 +1,102 @@
+[
+ {
+  "question": "how do I attend a career fair",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.89,
+   "model_s": 50.87
+  },
+  "answer": "Students can attend University-Wide Events like Career Fairs [3][2]. Engineering Career Fairs are also College or Departmental Events [3]. Employers can request a Recruiting Day to maximize impact [1]. Students are encouraged to treat these events like a career fair, wearing casual clothing [1].",
+  "citations": [
+   "https://career.engr.psu.edu/employers/engagement-sponsorship.aspx",
+   "https://career.engr.psu.edu/calendar.aspx",
+   "https://career.engr.psu.edu/employers/types-of-events.aspx"
+  ],
+  "fallback": null
+ },
+ {
+  "question": "is there a college of engineering career fair",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.09,
+   "model_s": 2.54
+  },
+  "answer": "The College of Engineering hosts an Engineering Career Fair [1][3]. A standard booth registration includes access to the Engineering Career Fair [3]. The Engineering Career Fair is one of the options for the Recruiting Partners Program [3].",
+  "citations": [
+   "https://career.engr.psu.edu/calendar.aspx",
+   "https://career.engr.psu.edu/employers/engagement-sponsorship.aspx"
+  ],
+  "fallback": null
+ },
+ {
+  "question": "how do I post a job",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.12,
+   "model_s": 3.83
+  },
+  "answer": "To post a job, you must register for an employer account on Nittany Lion Careers [5]. If you already have an account, sign in by selecting \"Employers\" [5]. If you do not have an account, go to the Nittany Lion Careers website and select \"Employers,\" then select the \"Sign Up\" button [5]. After logging in, you will post jobs under the \"Job\" tab [1]. Job postings must include a clear description of the position, job location, eligible majors, and citizenship requirements, if any [1].",
+  "citations": [
+   "https://career.engr.psu.edu/employers/posting-jobs.aspx",
+   "https://career.engr.psu.edu/facultystaff/nlc.aspx"
+  ],
+  "fallback": null
+ },
+ {
+  "question": "Can penn state create new courses for our workers?",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.16,
+   "model_s": 2.6
+  },
+  "answer": "Penn State offers a number of options for your employees to continue their engineering education [3]. Penn State Engineering short courses provide a quick, convenient way to enhance and extend skills [3]. The College of Engineering offers courses and programs that give convenient access to quality Penn State courses and instruction [3].",
+  "citations": [
+   "https://www.engr.psu.edu/partnership-opportunities/continuing-ed.aspx"
+  ],
+  "fallback": null
+ },
+ {
+  "question": "what capstone projects were done in the past?",
+  "refused": true,
+  "timing": {
+   "retrieval_s": 0.12,
+   "model_s": 0.97
+  },
+  "answer": "",
+  "citations": [],
+  "fallback": {
+   "title": "Sponsor a Project | The Penn State Learning Factory",
+   "url": "https://lf.psu.edu/sponsors/sponsor-a-project/"
+  }
+ },
+ {
+  "question": "how long does a capstone project last?",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.12,
+   "model_s": 2.88
+  },
+  "answer": "Capstone design projects are senior-year opportunities [2]. Students working on projects are seniors, and the majority will graduate after the semester is over [3][4]. The expiration date of a Non-Disclosure Agreement is two years [4]. It is not feasible for Penn State to track students for five years after graduating [4].",
+  "citations": [
+   "https://www.engr.psu.edu/partnership-opportunities/ed-opportunities.aspx",
+   "https://lf.psu.edu/sponsors/sponsor-agreements/",
+   "https://lf.psu.edu/forms-legal-statements/"
+  ],
+  "fallback": null
+ },
+ {
+  "question": "what kind of student projects are there?",
+  "refused": false,
+  "timing": {
+   "retrieval_s": 0.13,
+   "model_s": 3.84
+  },
+  "answer": "First-year projects are sponsored through the School of Engineering Design and Innovation (SEDI) and offer hands-on engineering design [4]. Senior-year capstone design projects also offer students opportunities [4]. The ideal project involves the design of a product, process, software, or service that includes technical analysis, financial justification, and prototyping [1]. Projects must be sufficient for a team of 4-6 students within one 15-week semester [1]. Companies should note that students working on these projects are seniors who will likely graduate after the semester [5].",
+  "citations": [
+   "https://lf.psu.edu/sponsors/sponsor-a-project/",
+   "https://www.engr.psu.edu/partnership-opportunities/ed-opportunities.aspx",
+   "https://lf.psu.edu/sponsors/sponsor-agreements/"
+  ],
+  "fallback": null
+ }
+]

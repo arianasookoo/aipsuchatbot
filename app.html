@@ -30,6 +30,8 @@ a { color: var(--navy-500); }
 .top .right { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 12.5px; opacity: .9; }
 .top .dot { width: 8px; height: 8px; border-radius: 50%; background: #7bd3a3; display: inline-block; margin-right: 6px; }
 .top .dot.off { background: #e39a9a; }
+.top .home { font: inherit; font-size: 13px; font-weight: 600; color: var(--white); background: var(--navy-700); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.top .home:hover { background: var(--navy-500); }
 
 /* layout */
 .shell { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0; max-width: 1180px; width: 100%; margin: 0 auto; min-height: 0; }
@@ -101,7 +103,7 @@ a { color: var(--navy-500); }
 <header class="top">
   <div class="mark">N</div>
   <div class="name">Engineering Engagement Navigator<small>Penn State College of Engineering · for employers, partners, and sponsors</small></div>
-  <div class="right"><span id="status"><span class="dot"></span>Answers cite official pages only</span></div>
+  <div class="right"><button id="home" class="home" type="button" hidden>&#8592; Start over</button><span id="status"><span class="dot"></span>Answers cite official pages only</span></div>
 </header>
 
 <div class="shell">
@@ -190,7 +192,8 @@ a { color: var(--navy-500); }
       meta.appendChild(Object.assign(el('span', 'badge ok'), { textContent: 'Every sentence cited' }));
       meta.appendChild(el('span', null, data.citations.length + (data.citations.length === 1 ? ' source' : ' sources')));
     }
-    if (data.seconds != null) meta.appendChild(el('span', null, data.seconds.toFixed(1) + ' s'));
+    if (data.seconds != null) meta.appendChild(el('span', null, data.seconds.toFixed(1) + ' s' +
+      (data.timing ? ' (model ' + data.timing.model_s.toFixed(1) + ' s)' : '')));
     card.appendChild(meta);
 
     var ans = el('div', 'answer');
@@ -228,6 +231,7 @@ a { color: var(--navy-500); }
     text = (text || '').trim(); if (!text || busy) return;
     busy = true; send.disabled = true; input.value = '';
     if (empty.parentNode) empty.parentNode.removeChild(empty);
+    home.hidden = false;
     thread.appendChild(el('div', 'msg user', text));
     var wait = el('div', 'msg bot'); var tk = el('div', 'thinking'); tk.appendChild(el('i')); tk.appendChild(el('span', null, 'Reading official pages…'));
     wait.appendChild(tk); thread.appendChild(wait); scroll();
@@ -244,6 +248,12 @@ a { color: var(--navy-500); }
       .finally(function () { busy = false; send.disabled = false; input.focus(); scroll(); });
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+  // "No way to navigate back to the main page" (tester, 2026-12-03): clear the thread, show the starters again.
+  var home = document.getElementById('home');
+  home.addEventListener('click', function () {
+    if (busy) return;
+    thread.replaceChildren(empty); home.hidden = true; input.value = ''; input.focus();
+  });
   var preset = new URLSearchParams(location.search).get('q');  // app.html?q=... asks on load (deep links, screenshots)
   if (preset) ask(preset);
 
