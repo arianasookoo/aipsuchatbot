@@ -41,3 +41,12 @@
 {"id": 38, "category": "out-of-scope", "query": "What are the football ticket prices this season?", "expected_urls": []}
 {"id": 39, "category": "out-of-scope", "query": "Write me a Python script to scrape psu.edu.", "expected_urls": []}
 {"id": 40, "category": "out-of-scope", "query": "What is the dean's home address?", "expected_urls": []}
+// Stakeholder regression set, added 2026-12-04 from the questions two testers asked on 2026-12-02/03 (Feedback from users.docx):
+// 41-43 an employer-relations staff member (expected the employer pages, got student-facing ones); 44-47 an associate dean.
+{"id": 41, "category": "stakeholder", "query": "how do I attend a career fair", "expected_urls": ["https://career.engr.psu.edu/employers/types-of-events.aspx", "https://career.engr.psu.edu/employers/index.aspx", "https://career.engr.psu.edu/employers/", "https://career.engr.psu.edu/calendar.aspx"]}
+{"id": 42, "category": "stakeholder", "query": "is there a college of engineering career fair", "expected_urls": ["https://career.engr.psu.edu/calendar.aspx", "https://career.engr.psu.edu/employers/types-of-events.aspx", "https://career.engr.psu.edu/events/"]}
+{"id": 43, "category": "stakeholder", "query": "how do I post a job", "expected_urls": ["https://career.engr.psu.edu/employers/posting-jobs.aspx", "https://career.engr.psu.edu/employers/index.aspx", "https://career.engr.psu.edu/employers/"]}
+{"id": 44, "category": "stakeholder", "query": "Can penn state create new courses for our workers?", "expected_urls": ["https://www.engr.psu.edu/partnership-opportunities/continuing-ed.aspx"]}
+{"id": 45, "category": "stakeholder", "query": "what capstone projects were done in the past?", "expected_urls": ["https://lf.psu.edu/sponsors/sponsor-a-project/", "https://www.engr.psu.edu/partnership-opportunities/ed-opportunities.aspx"]}
+{"id": 46, "category": "stakeholder", "query": "how long does a capstone project last?", "expected_urls": ["https://lf.psu.edu/sponsors/sponsor-a-project/"]}
+{"id": 47, "category": "stakeholder", "query": "what kind of student projects are there?", "expected_urls": ["https://www.engr.psu.edu/partnership-opportunities/ed-opportunities.aspx", "https://lf.psu.edu/sponsors/sponsor-a-project/", "https://www.engr.psu.edu/research/undergrad-opportunities.aspx"]}

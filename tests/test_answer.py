@@ -89,3 +89,44 @@ def test_render_answered_lists_sources():
 def test_keep_cited_does_not_split_on_abbreviations():
     assert keep_cited("Contact Dr. Jane Smith at the Learning Factory [1].", 2) == "Contact Dr. Jane Smith at the Learning Factory [1]."
     assert keep_cited("Ph.D. students may apply [2]. Unsupported claim here.", 2) == "Ph.D. students may apply [2]."
+
+
+def test_far_evidence_is_refused_without_a_model_call():
+    far = [{**EVIDENCE[0], "cosine_similarity": 0.2, "keyword_rank": 9, "vector_rank": 9}]
+    calls = []
+    out = answer.answer("football tickets", llm=lambda m: calls.append(m) or "Made up [1].", retriever=lambda q, db, k: far)
+    assert out["refused"] and not calls
+    assert out["fallback"]["url"] == "https://career.engr.psu.edu/connect.aspx"
+
+
+# 2026-12-04: stakeholder feedback (duplicate source links, student pages ranked above employer pages)
+
+def test_one_per_page_merges_passages_with_the_same_url():
+    ev = [page("Post a Job", "https://x.psu.edu/jobs"), page("Post a Job", "https://x.psu.edu/jobs"),
+          page("Sponsor", "https://x.psu.edu/sponsor")]
+    out = answer.one_per_page(ev)
+    assert [e["sources"][0]["url"] for e in out] == ["https://x.psu.edu/jobs", "https://x.psu.edu/sponsor"]
+    assert out[0]["text"].count("About Post a Job.") == 2      # both passages kept, one block
+    assert ev[0]["text"] == "About Post a Job."                 # input not mutated
+
+
+def test_partner_first_moves_student_pages_behind_the_rest():
+    ev = [page("Student events", "https://x.psu.edu/students/types-of-events.aspx"),
+          page("Employer events", "https://x.psu.edu/employers/types-of-events.aspx"),
+          page("Calendar", "https://x.psu.edu/calendar.aspx")]
+    assert [e["title"] for e in answer.partner_first(ev)] == ["Employer events", "Calendar", "Student events"]
+
+
+def test_retrieve_for_partners_asks_for_twice_k_and_returns_k():
+    asked = []
+    def fake(q, db, k):
+        asked.append(k)
+        return [page(f"P{i}", f"https://x.psu.edu/p{i}") for i in range(k)]
+    out = answer.retrieve_for_partners("q", None, 3, fake)
+    assert asked == [6] and [e["title"] for e in out] == ["P0", "P1", "P2"]
+
+
+def test_answer_reports_retrieval_and_model_seconds():
+    out = ask("ANSWERABLE\nPost jobs there [2].")
+    assert set(out["timing"]) == {"retrieval_s", "model_s"}
+    assert out["timing"]["retrieval_s"] >= 0 and out["timing"]["model_s"] >= 0

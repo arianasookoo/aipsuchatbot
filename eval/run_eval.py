@@ -28,8 +28,14 @@ K = 3
 
 
 def search(query, k=K, db=ROOT / "vector_db"):
-    from hybrid_search import retrieve
-    return [{"urls": [s["url"] for s in r["sources"]], "title": r["title"]} for r in retrieve(query, db, k)]
+    # Scores what the answer service actually sees: one block per page, student pages last (answer.py).
+    # Set NAVIGATOR_EVAL_RAW=1 to score hybrid_search.retrieve alone, as before 2026-12-04.
+    import os
+    if os.environ.get("NAVIGATOR_EVAL_RAW") == "1":
+        from hybrid_search import retrieve as fetch
+    else:
+        from answer import retrieve_for_partners as fetch
+    return [{"urls": [s["url"] for s in r["sources"]], "title": r["title"]} for r in fetch(query, db, k)]
 
 
 def norm(u):

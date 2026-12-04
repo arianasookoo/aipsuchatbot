@@ -23,6 +23,7 @@ import argparse
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 import functools
@@ -43,6 +44,13 @@ _retrieval_lock = threading.Lock()
 # The free NVIDIA endpoint returns 429 at ~10 simultaneous long prompts (measured 2026-10-14):
 # cap in-flight model calls so extra users queue instead of getting an error.
 _llm_slots = threading.Semaphore(int(os.environ.get("NAVIGATOR_LLM_CONCURRENCY", "4")))
+# Refuse before calling the model when even the best passage is far from the question. Measured
+# 2026-10-29 over eval/queries.jsonl: every in-scope question's best passage scores >= 0.51 cosine,
+# "football tickets" 0.25, "dean's home address" 0.45; two of the five out-of-scope questions score
+# above 0.5 and are still left to the model's own refusal. The 12B local model answered the football
+# question with citations before this gate existed.
+# ponytail: one global threshold; per-category or a reranker if in-scope refusals show up in claims.csv.
+MIN_SIMILARITY = float(os.environ.get("NAVIGATOR_MIN_SIMILARITY", "0.45"))
 
 
 DB = Path(__file__).with_name("vector_db")  # next to this file, not the current directory
@@ -61,6 +69,7 @@ Rules:
 1. Use ONLY the numbered evidence passages below. Do not use outside knowledge.
 2. Every sentence must end with a citation like [2] naming the passage that supports it. A sentence may cite more than one passage: [1][3].
 3. Name specific pages, programs, offices, and contacts from the evidence when they exist.
+   Write for the organization asking: what the employer or partner does, not what students do.
 4. If the evidence does not directly answer the question asked, reply with exactly {REFUSAL} and nothing else. Never answer a different question than the one asked, and never write a sentence saying the evidence lacks something.
 5. Answer in at most 5 sentences. No preamble.
 6. Your first line must be exactly ANSWERABLE or {REFUSAL}, on its own line, before anything else. If the question is outside the evidence, there is nothing else."""
@@ -87,12 +96,50 @@ def keep_cited(text, n):
     return " ".join(kept)
 
 
+# Pages written for students or faculty (URL path /students/, /facultystaff/) can outrank the employer
+# page: "how do I attend a career fair" returned the student events page first and the employer one
+# fourth (stakeholder feedback, 2026-12-03). The audience here is external partners, so those pages go
+# after every other candidate; they still surface when nothing else matches.
+# ponytail: one URL rule; a per-page audience label from enrich.py if more than two paths ever need it.
+STUDENT_PATHS = ("/students/", "/facultystaff/")
+
+
+def partner_first(evidence):
+    """Stable: student/faculty pages move behind the rest, order otherwise unchanged."""
+    return sorted(evidence, key=lambda e: any(p in e["sources"][0]["url"] for p in STUDENT_PATHS))
+
+
+def one_per_page(evidence):
+    """Merge passages that share a URL into one block, so a page is numbered and listed once.
+    A tester saw ten source links with two destinations (2026-12-03)."""
+    merged = {}
+    for e in evidence:
+        url = e["sources"][0]["url"]
+        if url in merged:
+            merged[url]["text"] += "\n...\n" + e["text"]
+        else:
+            merged[url] = dict(e)
+    return list(merged.values())
+
+
+def retrieve_for_partners(question, db=DB, top_k=TOP_K, retriever=retrieve):
+    """retrieve() for an external-partner audience: twice the candidates, one block per page,
+    student pages last, then the top_k. eval/run_eval.py scores this function."""
+    return partner_first(one_per_page(retriever(question, db, 2 * top_k)))[:top_k]
+
+
 def answer(question, db=DB, top_k=TOP_K, llm=chat, retriever=retrieve):
+    t0 = time.perf_counter()
     with _retrieval_lock:
-        evidence = retriever(question, db, top_k)
-    with _llm_slots:
-        reply = llm([{"role": "system", "content": SYSTEM},
-                     {"role": "user", "content": build_prompt(question, evidence)}])
+        evidence = retrieve_for_partners(question, db, top_k, retriever)
+    t1 = time.perf_counter()
+    if not evidence or max(e.get("cosine_similarity", 1.0) for e in evidence) < MIN_SIMILARITY:
+        reply = REFUSAL  # nothing close enough to be worth a model call
+    else:
+        with _llm_slots:
+            reply = llm([{"role": "system", "content": SYSTEM},
+                         {"role": "user", "content": build_prompt(question, evidence)}])
+    timing = {"retrieval_s": round(t1 - t0, 2), "model_s": round(time.perf_counter() - t1, 2)}
     reply = re.sub(r"^\s*ANSWERABLE\s*", "", reply)  # decision line, see SYSTEM rule 6
     cited_text = "" if REFUSAL in reply[:40] else keep_cited(reply, len(evidence))
     used = sorted({int(c) for c in re.findall(r"\[(\d+)\]", cited_text)})
@@ -101,7 +148,8 @@ def answer(question, db=DB, top_k=TOP_K, llm=chat, retriever=retrieve):
     refused = not cited_text
     out = {"question": question, "answer": cited_text, "refused": refused, "citations": citations,
            "evidence": [{"n": i, "title": e["title"], "url": e["sources"][0]["url"], "text": e["text"]}
-                        for i, e in enumerate(evidence, 1)]}
+                        for i, e in enumerate(evidence, 1)],
+           "timing": timing}  # where the seconds go: retrieval is ~0.3 s, the rest is the model host
     if refused:
         # Hand off to the top page only when keyword and vector search agree it is
         # close (both rank <= 3). A keyword-only hit sends "football tickets" to the
